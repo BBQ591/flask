@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import ast
+from pathlib import Path
+import atexit
 import collections.abc as cabc
 import importlib.metadata
 import inspect
@@ -1027,20 +1029,28 @@ def shell_command() -> None:
     # entering interactive mode. The default one sets up readline with
     # tab and history completion.
     interactive_hook = getattr(sys, "__interactivehook__", None)
-
+    hist_file = os.path.expanduser("~/flask_python_history")
+    Path(hist_file).touch(exist_ok=True)
     if interactive_hook is not None:
         try:
             import readline
             from rlcompleter import Completer
+
         except ImportError:
             pass
         else:
+            try:
+                readline.read_history_file(hist_file)
+                readline.set_history_length(1000)
+            except Exception as _:
+                pass
+
+            atexit.register(readline.write_history_file, hist_file)
             # rlcompleter uses __main__.__dict__ by default, which is
             # flask.__main__. Use the shell context instead.
             readline.set_completer(Completer(ctx).complete)
 
         interactive_hook()
-
     code.interact(banner=banner, local=ctx)
 
 
